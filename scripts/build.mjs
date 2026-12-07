@@ -93,6 +93,8 @@ export async function buildAll() {
   fs.writeFileSync(path.join(PUBLIC, '_headers'), '/ntru.mjs\n  Content-Disposition: attachment; filename="ntru.mjs"\n');
 
   const githubUrl = process.env.NTRU_GITHUB_URL || '';
+  const tokenCa = (process.env.NTRU_TOKEN_CA || '').trim();
+  if (tokenCa && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(tokenCa)) throw new Error(`NTRU_TOKEN_CA is not a Solana address: ${tokenCa}`);
   const pages = [
     { file: 'index.html', active: 'scan', title: 'NTRU · Which Solana keys could a quantum computer break?', body: SCANNER },
     { file: 'vault.html', active: 'vault', title: 'NTRU · Post-quantum SOL vault (Falcon-512 on Vector)', body: VAULT },
@@ -103,7 +105,7 @@ export async function buildAll() {
   for (const stale of ['accounts.html', 'scanner.html', 'notary.html', 'cli.html']) {
     fs.rmSync(path.join(PUBLIC, stale), { force: true });
   }
-  for (const p of pages) fs.writeFileSync(path.join(PUBLIC, p.file), layout({ ...p, githubUrl }));
+  for (const p of pages) fs.writeFileSync(path.join(PUBLIC, p.file), layout({ ...p, githubUrl, tokenCa }));
   console.log(`Built ${pages.length} pages, style.css, app.bundle.js, ntru.mjs`);
 }
 

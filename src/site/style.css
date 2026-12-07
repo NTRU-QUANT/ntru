@@ -151,6 +151,31 @@ code, pre, .mono-val {
   color: var(--fg-1);
 }
 
+.ca-strip {
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.ca-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ca-row code {
+  color: var(--fg-0);
+  word-break: break-all;
+}
+
+.ca-row a {
+  color: var(--fg-1);
+  text-decoration: underline;
+}
+
 .telemetry-row {
   display: flex;
   align-items: center;

@@ -12,14 +12,17 @@ const NAV = [
   { href: '/security', id: 'security', label: 'How it works' }
 ];
 
-export function layout({ title, active, body, githubUrl }) {
+export function layout({ title, active, body, githubUrl, tokenCa }) {
+  const caBar = tokenCa
+    ? `<div class="ca-strip"><div class="wrap ca-row"><span class="kicker-tag">$NTRU CA</span><code id="token-ca">${tokenCa}</code><button type="button" class="btn-xs" data-copy="${tokenCa}">Copy</button><a href="https://pump.fun/coin/${tokenCa}" target="_blank" rel="noopener">pump.fun</a><a href="https://solscan.io/token/${tokenCa}" target="_blank" rel="noopener">Solscan</a></div></div>`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${title}</title>
-  <meta name="description" content="NTRU: see which Solana keys a quantum computer could break, move SOL into a Falcon-512 account, and seal files to any Solana address with post-quantum encryption.">
+  <meta name="description" content="NTRU: see which Solana keys a quantum computer could break, get every scan signed with Falcon-512, and seal files to any Solana address with post-quantum encryption.">
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" type="image/png" href="/logo.png">
   <meta property="og:title" content="${title}">
@@ -37,7 +40,7 @@ export function layout({ title, active, body, githubUrl }) {
       <div class="nav-meta"><button type="button" id="btn-wallet" class="key-pill">Connect wallet</button></div>
     </div>
   </header>
-
+  ${caBar}
   <div class="telemetry-strip">
     <div class="wrap telemetry-row">
       <div><span class="dot-live"></span><strong>VECTOR:</strong> <span id="stat-vector">checking…</span></div>

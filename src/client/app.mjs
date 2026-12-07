@@ -733,6 +733,9 @@ async function boot() {
     .catch(() => {});
   await refreshState();
   document.dispatchEvent(new Event('ntru:state'));
+  document.querySelectorAll('[data-copy]').forEach((b) =>
+    b.addEventListener('click', () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied')))
+  );
   initScanner();
   initVault();
   initSeal();
