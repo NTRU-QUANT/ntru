@@ -1,0 +1,47 @@
+# NTRU
+
+Post-quantum tools for Solana.
+
+- **Scanner.** Paste a wallet, token mint or program. NTRU reads it from chain and lists every key that can move, mint, freeze or upgrade it, and whether that key is a plain Ed25519 key (breakable by a large quantum computer), a PDA, or nothing. Also checks EVM nonces, Bitcoin address types, and whether a domain accepts the `X25519MLKEM768` TLS key exchange.
+- **PQ Vault.** A SOL account controlled by a Falcon-512 key, built on the [Blueshift Vector](https://github.com/blueshift-gg/vector) program. The key is generated in your browser or CLI; a relayer pays fees but cannot alter what you signed.
+- **Seal & Notarize.** Encrypt files to a Solana address with X-Wing (ML-KEM-768 + X25519), sign with Falcon-512 + ML-DSA-65 + SLH-DSA, and timestamp a SHA-256 on Solana mainnet with a Memo transaction from your own wallet.
+- **MCP server and CLI.** The same features for agents (`/api/mcp`, JSON-RPC) and a single-file `ntru.mjs`.
+
+Experimental, unaudited software. The Vector program has not been audited; NTRU runs it on devnet first.
+
+## Run
+
+```sh
+npm install
+npm run build
+npm test
+npm start            # http://127.0.0.1:4173
+```
+
+Environment:
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT`, `HOST` | listen address |
+| `NTRU_PUBLIC_ORIGIN` | public URL, baked into the CLI as its default API |
+| `NTRU_DATA_DIR` | where scans, key cards and the relayer key are stored (default `./data`) |
+| `SOL_RPC_URL` | Solana mainnet RPC for the scanner |
+| `NTRU_VECTOR_CLUSTER`, `NTRU_VECTOR_RPC`, `NTRU_VECTOR_PROGRAM_ID` | Vector deployment the vault uses |
+
+## Vector program
+
+`.github/workflows/vector-program.yml` builds Blueshift Vector at a pinned commit with only the program ID changed, records the binary hash, runs the upstream tests, and optionally deploys. It needs two repository secrets, `VECTOR_PROGRAM_KEYPAIR` and `DEPLOYER_KEYPAIR`, in `solana-keygen` JSON format.
+
+## CLI
+
+```sh
+node ntru.mjs scan EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+node ntru.mjs keygen && node ntru.mjs vault
+node ntru.mjs seal report.pdf --to <solana-address>
+```
+
+Run `node ntru.mjs` for all commands.
+
+## License
+
+MIT. `packages/vector-sdk` is Blueshift's MIT-licensed SDK; see its `LICENSE`.

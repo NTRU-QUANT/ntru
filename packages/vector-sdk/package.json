@@ -1,0 +1,17 @@
+{
+  "name": "@ntru/vector-sdk",
+  "version": "2.0.0-ntru.1",
+  "private": true,
+  "description": "Vendored copy of the MIT-licensed Blueshift Vector TypeScript SDK (blueshift-gg/vector@4b31a5d), with a configurable program ID",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "dependencies": {
+    "@blueshift-gg/solana-winternitz": "^0.3.0",
+    "@blueshift-gg/solana-xmss": "^0.1.0",
+    "@noble/curves": "^1.8.0",
+    "@noble/hashes": "^1.7.0",
+    "@noble/post-quantum": "^0.6.1",
+    "@solana/web3.js": "3.2.1"
+  }
+}

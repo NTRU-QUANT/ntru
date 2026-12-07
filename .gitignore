@@ -1,0 +1,10 @@
+node_modules/
+data/
+vendor/
+public/
+*.keypair.json
+program-keypair.json
+deployer-keypair.json
+*.ntru
+*.ntrus
+.env*

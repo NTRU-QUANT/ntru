@@ -1,0 +1,29 @@
+{
+  "name": "ntru-protocol",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "NTRU: Solana quantum exposure scanner, Falcon-512 vault on Blueshift Vector, X-Wing sealed files, MCP server",
+  "scripts": {
+    "postinstall": "npm --prefix packages/vector-sdk install --no-audit --no-fund",
+    "build": "node scripts/build.mjs",
+    "start": "node src/server/index.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "cli": "node cli/ntru.mjs",
+    "grind-program-id": "node scripts/grind-program-id.mjs"
+  },
+  "dependencies": {
+    "@blueshift-gg/solana-winternitz": "^0.3.0",
+    "@blueshift-gg/solana-xmss": "^0.1.0",
+    "@noble/ciphers": "^2.4.0",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.5.0",
+    "@noble/post-quantum": "^0.7.1",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^6.0.0",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  }
+}

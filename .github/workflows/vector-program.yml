@@ -1,0 +1,95 @@
+name: Vector program
+
+# Builds the MIT-licensed Blueshift Vector program from a pinned commit under
+# NTRU's own program ID, runs its Rust test suite, and (on manual dispatch)
+# deploys it. Secrets: VECTOR_PROGRAM_KEYPAIR and DEPLOYER_KEYPAIR, each the
+# JSON array printed by solana-keygen. Neither is ever stored in the repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy after build"
+        type: choice
+        options: [none, devnet, mainnet-beta]
+        default: none
+  push:
+    paths:
+      - ".github/workflows/vector-program.yml"
+
+env:
+  VECTOR_REPO: blueshift-gg/vector
+  VECTOR_COMMIT: 4b31a5dab4fe52555e84c19fc89f53c31f3a1c5a
+  AGAVE_VERSION: v4.4.1
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.VECTOR_REPO }}
+          ref: ${{ env.VECTOR_COMMIT }}
+          path: vector
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vector
+
+      - name: Install Agave
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/$AGAVE_VERSION/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Set program ID
+        env:
+          VECTOR_PROGRAM_KEYPAIR: ${{ secrets.VECTOR_PROGRAM_KEYPAIR }}
+        run: |
+          test -n "$VECTOR_PROGRAM_KEYPAIR" || { echo "VECTOR_PROGRAM_KEYPAIR secret is missing"; exit 1; }
+          umask 077
+          echo "$VECTOR_PROGRAM_KEYPAIR" > "$RUNNER_TEMP/program.json"
+          PROGRAM_ID=$(solana-keygen pubkey "$RUNNER_TEMP/program.json")
+          echo "PROGRAM_ID=$PROGRAM_ID" >> "$GITHUB_ENV"
+          grep -rl 'vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV' vector --include='*.rs' | xargs sed -i "s/vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV/$PROGRAM_ID/g"
+          grep -n "declare_id" vector/programs/vector/src/lib.rs
+
+      - name: Build (SBPF v0, fail on frame overflow)
+        working-directory: vector
+        run: |
+          set -o pipefail
+          cargo build-sbf --arch v0 --manifest-path programs/vector/Cargo.toml 2>&1 | tee build.log
+          ! grep -q 'overflows the maximum allowed frame space' build.log
+          ls -la target/deploy
+          sha256sum target/deploy/vector.so | tee vector.so.sha256
+
+      - name: Rust tests
+        working-directory: vector
+        run: cargo test --locked --workspace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vector-program-${{ env.PROGRAM_ID }}
+          path: |
+            vector/target/deploy/vector.so
+            vector/vector.so.sha256
+
+      - name: Deploy
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy != 'none' }}
+        env:
+          DEPLOYER_KEYPAIR: ${{ secrets.DEPLOYER_KEYPAIR }}
+        run: |
+          test -n "$DEPLOYER_KEYPAIR" || { echo "DEPLOYER_KEYPAIR secret is missing"; exit 1; }
+          umask 077
+          echo "$DEPLOYER_KEYPAIR" > "$RUNNER_TEMP/deployer.json"
+          solana config set --url ${{ inputs.deploy }} --keypair "$RUNNER_TEMP/deployer.json"
+          echo "Deployer: $(solana address)  balance: $(solana balance)"
+          solana program deploy vector/target/deploy/vector.so \
+            --program-id "$RUNNER_TEMP/program.json" \
+            --with-compute-unit-price 1000 \
+            --max-sign-attempts 30
+          solana program show "$PROGRAM_ID"
+
+      - name: Wipe keypairs
+        if: always()
+        run: rm -f "$RUNNER_TEMP/program.json" "$RUNNER_TEMP/deployer.json"
