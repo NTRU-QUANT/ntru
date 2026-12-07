@@ -21,11 +21,16 @@ export function layout({ title, active, body, githubUrl }) {
   <title>${title}</title>
   <meta name="description" content="NTRU: see which Solana keys a quantum computer could break, move SOL into a Falcon-512 account, and seal files to any Solana address with post-quantum encryption.">
   <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <meta property="og:title" content="${title}">
+  <meta property="og:image" content="/logo.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:site" content="@ntruquant">
 </head>
 <body data-page="${active}">
   <header class="site-header">
     <div class="wrap nav-bar">
-      <a href="/" class="brand-mark"><span class="brand-glyph">N</span><span>NTRU</span><span class="brand-sub">$NTRU</span></a>
+      <a href="/" class="brand-mark"><img src="/logo.png" alt="" width="30" height="30" style="border-radius:50%;"><span>NTRU</span><span class="brand-sub">$NTRU</span></a>
       <nav class="nav-links">
         ${NAV.map((n) => `<a href="${n.href}" class="${active === n.id ? 'active' : ''}">${n.label}</a>`).join('')}
       </nav>
@@ -65,9 +70,7 @@ const CHIPS = [
   ['Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', 'USDT'],
   ['JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4', 'Jupiter v6'],
   ['6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', 'pump.fun program'],
-  ['So11111111111111111111111111111111111111112', 'Wrapped SOL'],
-  ['cloudflare.com', 'cloudflare.com TLS'],
-  ['github.com', 'github.com TLS']
+  ['So11111111111111111111111111111111111111112', 'Wrapped SOL']
 ];
 
 export const SCANNER = `
@@ -78,7 +81,7 @@ export const SCANNER = `
     <p class="hero-lead">A large enough quantum computer could turn a Solana public key into its private key. Paste a wallet, a token mint or a program: NTRU reads it from chain and shows every key that can move it, mint it, freeze it or upgrade it.</p>
     <div class="panel">
       <form id="scan-form" class="input-row">
-        <input type="text" id="scan-target-input" placeholder="Solana address, token mint, program, 0x address, bc1 address or domain" autocomplete="off" spellcheck="false">
+        <input type="text" id="scan-target-input" placeholder="Solana address, token mint, program, 0x address or bc1 address" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn-primary">Scan</button>
       </form>
       <div class="chip-row">

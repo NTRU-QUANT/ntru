@@ -8,3 +8,5 @@ deployer-keypair.json
 *.ntru
 *.ntrus
 .env*
+dist/
+.wrangler/

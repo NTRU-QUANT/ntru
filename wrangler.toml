@@ -1,0 +1,33 @@
+name = "ntru"
+main = "dist/worker.mjs"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+no_bundle = true
+
+routes = [
+  { pattern = "ntruquant.com", custom_domain = true },
+  { pattern = "www.ntruquant.com", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[[durable_objects.bindings]]
+name = "NTRU_API"
+class_name = "NtruApi"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NtruApi"]
+
+[vars]
+NTRU_PUBLIC_ORIGIN = "https://ntruquant.com"
+NTRU_VECTOR_CLUSTER = "devnet"
+# NTRU_VECTOR_PROGRAM_ID = ""   set after the GitHub Actions deploy
+# Secrets (not here):
+#   wrangler secret put SOL_RPC_URL           Helius mainnet URL for the scanner
+#   wrangler secret put NTRU_VECTOR_RPC       Helius devnet URL (public devnet RPCs answer 403 to Cloudflare IPs)
+#   wrangler secret put NTRU_RELAYER_SECRET   relayer keypair, solana-keygen JSON array

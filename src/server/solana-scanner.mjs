@@ -9,9 +9,6 @@
  * TLS handshake. A failed probe is reported as UNVERIFIED, never as clean.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import tls from 'node:tls';
 import {
   base58Decode,
   base58Encode,
@@ -25,15 +22,16 @@ import {
   utf8ToBytes,
   VECTOR_PROGRAM_ID_B58
 } from '../core/pq-crypto.mjs';
-import { dataDir } from './persist.mjs';
+import { loadJson, saveJson } from './persist.mjs';
 
-const SOLANA_RPC_ENDPOINTS = [
+const solanaEndpoints = () => [
   process.env.SOL_RPC_URL,
   'https://solana-rpc.publicnode.com',
-  'https://api.mainnet-beta.solana.com'
+  'https://api.mainnet-beta.solana.com',
+  'https://solana.api.onfinality.io/public'
 ].filter(Boolean);
 
-const EVM_RPC_ENDPOINTS = [process.env.ETH_RPC_URL, 'https://ethereum-rpc.publicnode.com'].filter(Boolean);
+const evmEndpoints = () => [process.env.ETH_RPC_URL, 'https://ethereum-rpc.publicnode.com'].filter(Boolean);
 
 const SYSTEM_PROGRAM = '11111111111111111111111111111111';
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
@@ -52,34 +50,30 @@ const KNOWN_OWNERS = {
 
 // ── Server receipt keys (persisted so receipts stay verifiable across restarts) ──
 
-function loadOrCreateReceiptKeys() {
-  const file = path.join(dataDir(), 'server-receipt-keys.json');
-  try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return {
+let RECEIPT_KEYS = null;
+
+export async function initReceiptKeys() {
+  if (RECEIPT_KEYS) return;
+  const raw = await loadJson('server-receipt-keys.json', null);
+  if (raw) {
+    RECEIPT_KEYS = {
       falcon: { publicKeyBytes: base64ToBytes(raw.falconPk), secretKeyBytes: base64ToBytes(raw.falconSk), publicKeyB64: raw.falconPk, fingerprint: raw.falconFp },
       mldsa: { publicKeyBytes: base64ToBytes(raw.mldsaPk), secretKeyBytes: base64ToBytes(raw.mldsaSk), publicKeyB64: raw.mldsaPk, fingerprint: raw.mldsaFp }
     };
-  } catch {
-    const falcon = generateSchemeKeypair('falcon-512');
-    const mldsa = generateSchemeKeypair('ml-dsa-65');
-    fs.writeFileSync(
-      file,
-      JSON.stringify({
-        falconPk: falcon.publicKeyB64,
-        falconSk: bytesToBase64(falcon.secretKeyBytes),
-        falconFp: falcon.fingerprint,
-        mldsaPk: mldsa.publicKeyB64,
-        mldsaSk: bytesToBase64(mldsa.secretKeyBytes),
-        mldsaFp: mldsa.fingerprint
-      }),
-      { mode: 0o600 }
-    );
-    return { falcon, mldsa };
+    return;
   }
+  const falcon = generateSchemeKeypair('falcon-512');
+  const mldsa = generateSchemeKeypair('ml-dsa-65');
+  await saveJson('server-receipt-keys.json', {
+    falconPk: falcon.publicKeyB64,
+    falconSk: bytesToBase64(falcon.secretKeyBytes),
+    falconFp: falcon.fingerprint,
+    mldsaPk: mldsa.publicKeyB64,
+    mldsaSk: bytesToBase64(mldsa.secretKeyBytes),
+    mldsaFp: mldsa.fingerprint
+  });
+  RECEIPT_KEYS = { falcon, mldsa };
 }
-
-const RECEIPT_KEYS = loadOrCreateReceiptKeys();
 
 export function getServerReceiptKeys() {
   return {
@@ -148,7 +142,7 @@ async function jsonRpc(endpoints, method, params) {
   return { ok: false, error: lastError ? lastError.message : 'All RPC endpoints unreachable' };
 }
 
-export const solanaRpc = (method, params) => jsonRpc(SOLANA_RPC_ENDPOINTS, method, params);
+export const solanaRpc = (method, params) => jsonRpc(solanaEndpoints(), method, params);
 
 // ── Classification ───────────────────────────────────────────────────
 
@@ -334,7 +328,7 @@ async function scanSolanaAddress(target, decoded, base) {
 // ── EVM ──────────────────────────────────────────────────────────────
 
 async function scanEvmAddress(target, base) {
-  const nonceRes = await jsonRpc(EVM_RPC_ENDPOINTS, 'eth_getTransactionCount', [target, 'latest']);
+  const nonceRes = await jsonRpc(evmEndpoints(), 'eth_getTransactionCount', [target, 'latest']);
   const nonce = nonceRes.ok ? parseInt(nonceRes.result, 16) : null;
   const exposed = nonce !== null && nonce > 0;
   const exposureScore = nonce === null ? CLASS_SCORE.unverified : exposed ? 75 : 30;
@@ -391,6 +385,9 @@ export async function probeDomainPqTls(domainInput) {
   if (!host || !host.includes('.') || host === 'localhost' || /^(\d+\.){3}\d+$/.test(host)) {
     throw new Error('Provide a valid public domain name (e.g. cloudflare.com)');
   }
+  if (!TLS_PROBE_SUPPORTED) {
+    return { ok: false, unsupported: true, host, error: `this server cannot choose TLS key-exchange groups; run \`node ntru.mjs tls ${host}\` locally` };
+  }
 
   const pq = await tlsHandshake(host, 'X25519MLKEM768');
   const classical = await tlsHandshake(host, null);
@@ -413,7 +410,10 @@ export async function probeDomainPqTls(domainInput) {
   };
 }
 
-function tlsHandshake(host, group) {
+export const TLS_PROBE_SUPPORTED = !(typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers');
+
+async function tlsHandshake(host, group) {
+  const tls = await import('node:tls');
   return new Promise((resolve) => {
     const opts = { host, port: 443, servername: host, rejectUnauthorized: false, timeout: 5000 };
     if (group) opts.ecdhCurve = group;
@@ -504,11 +504,14 @@ export async function scanQuantumTarget(rawTarget) {
             exposureScore: CLASS_SCORE.unverified,
             band: 'HIGH',
             authorities: [],
-            summary: `TLS handshake to ${probe.host || target} failed (${probe.error}). Not certified.`
+            summary: probe.unsupported
+              ? `Not checked: ${probe.error}.`
+              : `TLS handshake to ${probe.host || target} failed (${probe.error}). Not certified.`
           };
     }
   }
 
+  await initReceiptKeys();
   report.receipt = signScanReportReceipt(report);
   return report;
 }

@@ -5,8 +5,6 @@
  * refused if they reference it anywhere else.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
 import { Connection, Keypair, PublicKey, createV1Transaction } from '../vendor/vector-sdk.mjs';
 import {
   MEMO_PROGRAM_ID,
@@ -20,27 +18,34 @@ import {
   LIVE_SCHEMES
 } from '../core/vector.mjs';
 import { base64ToBytes } from '../core/pq-crypto.mjs';
-import { dataDir } from './persist.mjs';
+import { loadJson, saveJson } from './persist.mjs';
 
-const CLUSTER = process.env.NTRU_VECTOR_CLUSTER || 'devnet';
-const RPC_URL =
-  process.env.NTRU_VECTOR_RPC ||
-  (CLUSTER === 'mainnet-beta' ? process.env.SOL_RPC_URL || 'https://api.mainnet-beta.solana.com' : 'https://api.devnet.solana.com');
+let CLUSTER = 'devnet';
+let connection = null;
 
-configureVectorProgram(process.env.NTRU_VECTOR_PROGRAM_ID || null);
+// Env is read on first use: Workers populate process.env per isolate, not at import.
+function setup() {
+  if (connection) return;
+  CLUSTER = process.env.NTRU_VECTOR_CLUSTER || 'devnet';
+  const rpc =
+    process.env.NTRU_VECTOR_RPC ||
+    (CLUSTER === 'mainnet-beta' ? process.env.SOL_RPC_URL || 'https://api.mainnet-beta.solana.com' : 'https://api.devnet.solana.com');
+  configureVectorProgram(process.env.NTRU_VECTOR_PROGRAM_ID || null);
+  connection = new Connection(rpc, 'confirmed');
+}
 
-const connection = new Connection(RPC_URL, 'confirmed');
 let relayerPromise = null;
 
 function relayerKeypair() {
+  setup();
   if (!relayerPromise) {
     relayerPromise = (async () => {
-      const file = path.join(dataDir(), 'relayer-keypair.json');
-      if (fs.existsSync(file)) {
-        return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, 'utf8'))));
-      }
+      const fromEnv = process.env.NTRU_RELAYER_SECRET;
+      if (fromEnv) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fromEnv)));
+      const saved = await loadJson('relayer-keypair.json', null);
+      if (saved) return Keypair.fromSecretKey(Uint8Array.from(saved));
       const kp = await Keypair.generate();
-      fs.writeFileSync(file, JSON.stringify(Array.from(kp.secretKey)), { mode: 0o600 });
+      await saveJson('relayer-keypair.json', Array.from(kp.secretKey));
       return kp;
     })();
   }
@@ -94,6 +99,7 @@ export async function vectorStatus() {
 }
 
 export async function vectorAccountState(schemeCode, identityB64) {
+  setup();
   const identity = base64ToBytes(identityB64);
   const meta = vectorAccountFor(schemeCode, identity);
   const info = await connection.getAccountInfo(new PublicKey(meta.vectorPda));

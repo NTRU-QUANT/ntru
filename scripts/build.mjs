@@ -74,6 +74,24 @@ export async function buildAll() {
     logLevel: 'warning'
   });
 
+  await esbuild.build({
+    entryPoints: [path.join(ROOT, 'src/worker/worker.mjs')],
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    conditions: ['worker', 'browser'],
+    target: 'es2022',
+    outfile: path.join(ROOT, 'dist/worker.mjs'),
+    minify: true,
+    plugins: [sdkAlias],
+    external: ['cloudflare:*', 'node:*'],
+    define: { global: 'globalThis' },
+    logLevel: 'warning'
+  });
+
+  fs.copyFileSync(path.join(ROOT, 'brand/logo-shiba.png'), path.join(PUBLIC, 'logo.png'));
+  fs.writeFileSync(path.join(PUBLIC, '_headers'), '/ntru.mjs\n  Content-Disposition: attachment; filename="ntru.mjs"\n');
+
   const githubUrl = process.env.NTRU_GITHUB_URL || '';
   const pages = [
     { file: 'index.html', active: 'scan', title: 'NTRU · Which Solana keys could a quantum computer break?', body: SCANNER },

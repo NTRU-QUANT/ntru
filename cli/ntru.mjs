@@ -27,6 +27,7 @@ import {
   verifyWithScheme
 } from '../src/core/pq-crypto.mjs';
 import { configureVectorProgram, serializeInstruction, signAdvance, signWithdraw, vectorAccountFor } from '../src/core/vector.mjs';
+import { probeDomainPqTls } from '../src/server/solana-scanner.mjs';
 
 const DEFAULT_API = typeof __NTRU_API__ !== 'undefined' ? __NTRU_API__ : 'http://127.0.0.1:4173';
 const HOME = process.env.NTRU_HOME || path.join(os.homedir(), '.ntru');
@@ -94,7 +95,7 @@ const commands = {
     for (const n of r.notes || []) console.log(`\nnote: ${n}`);
   },
   async tls([domain]) {
-    const r = await api('/api/tls', { domain });
+    const r = await probeDomainPqTls(domain);
     console.log(r.ok ? `${r.host}: ${r.pqHybridNegotiated ? 'accepts X25519MLKEM768' : 'classical only'} (${r.protocol})` : `${domain}: ${r.error}`);
   },
   async keygen() {
@@ -171,7 +172,7 @@ const commands = {
 const HELP = `ntru.mjs (API ${API})
 
   scan <target>            exposure scan: Solana address/mint/program, 0x, bc1, domain
-  tls <domain>             does the domain accept X25519MLKEM768?
+  tls <domain>             does the domain accept X25519MLKEM768? (runs locally)
   keygen [--force]         Falcon-512 vault key -> ~/.ntru/vault.json
   vault                    deposit address, balance, nonce
   init                     create the Vector account (relayer pays rent)

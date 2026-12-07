@@ -1,21 +1,46 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Key/value persistence. Node uses JSON files in NTRU_DATA_DIR; the Cloudflare
+// build swaps in Durable Object storage with setPersistBackend().
 
-const DEFAULT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data');
+let backend = null;
 
-export function dataDir() {
-  const dir = process.env.NTRU_DATA_DIR || DEFAULT_DIR;
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
+export function setPersistBackend(b) {
+  backend = b;
 }
 
-export function loadJson(name, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dataDir(), name), 'utf8'));
-  } catch {
-    return fallback;
-  }
+async function fileBackend() {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const dir = process.env.NTRU_DATA_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data');
+  fs.mkdirSync(dir, { recursive: true });
+  return {
+    async get(name) {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+      } catch {
+        return undefined;
+      }
+    },
+    async put(name, value) {
+      const file = path.join(dir, name);
+      fs.writeFileSync(file + '.tmp', JSON.stringify(value), { mode: 0o600 });
+      fs.renameSync(file + '.tmp', file);
+    }
+  };
+}
+
+async function getBackend() {
+  if (!backend) backend = await fileBackend();
+  return backend;
+}
+
+export async function loadJson(name, fallback) {
+  const v = await (await getBackend()).get(name);
+  return v === undefined ? fallback : v;
+}
+
+export async function saveJson(name, value) {
+  await (await getBackend()).put(name, value);
 }
 
 const timers = new Map();
@@ -26,10 +51,7 @@ export function saveJsonSoon(name, getValue, delayMs = 400) {
     name,
     setTimeout(() => {
       timers.delete(name);
-      const file = path.join(dataDir(), name);
-      const tmp = file + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(getValue()));
-      fs.renameSync(tmp, file);
+      saveJson(name, getValue()).catch(() => {});
     }, delayMs)
   );
 }

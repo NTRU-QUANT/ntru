@@ -23,29 +23,43 @@ import {
   verifyWithScheme
 } from '../core/pq-crypto.mjs';
 import { deserializeInstruction, verifyAdvance } from '../core/vector.mjs';
-import { getServerReceiptKeys, probeDomainPqTls, scanQuantumTarget } from './solana-scanner.mjs';
+import { TLS_PROBE_SUPPORTED, getServerReceiptKeys, initReceiptKeys, probeDomainPqTls, scanQuantumTarget } from './solana-scanner.mjs';
 import { readNtruMemoTx } from './ntrubook.mjs';
 import { vectorAccountState, vectorStatus } from './relayer.mjs';
 import { loadJson, saveJsonSoon } from './persist.mjs';
 
-const saved = loadJson('store.json', {});
-
 export const store = {
-  scans: saved.scans || [],
-  keycards: saved.keycards || {},
-  ntruBook: saved.ntruBook || [],
-  vectorActivity: saved.vectorActivity || [],
+  scans: [],
+  keycards: {},
+  ntruBook: [],
+  vectorActivity: [],
   stats: {
     scans: 0,
     toolCalls: 0,
     keycards: 0,
     ntruBookRecords: 0,
-    vectorTransactions: 0,
-    ...(saved.stats || {})
+    vectorTransactions: 0
   },
   challenges: new Map(),
   sessions: new Map()
 };
+
+let loaded = null;
+
+export function loadStore() {
+  if (!loaded) {
+    loaded = (async () => {
+      const saved = await loadJson('store.json', {});
+      store.scans = saved.scans || [];
+      store.keycards = saved.keycards || {};
+      store.ntruBook = saved.ntruBook || [];
+      store.vectorActivity = saved.vectorActivity || [];
+      Object.assign(store.stats, saved.stats || {});
+      await initReceiptKeys();
+    })();
+  }
+  return loaded;
+}
 
 export function persistStore() {
   saveJsonSoon('store.json', () => ({
@@ -69,12 +83,14 @@ let bootstrapped = false;
 
 /** On an empty store, run real scans of a few well-known targets so the feed is not blank. */
 export async function ensureBootstrapped() {
+  await loadStore();
   if (bootstrapped) return;
   bootstrapped = true;
   if (store.scans.length) return;
   for (const t of BOOTSTRAP_TARGETS) {
     try {
-      recordScan(await scanQuantumTarget(t));
+      const report = await scanQuantumTarget(t);
+      if (report.verdict !== 'UNVERIFIED') recordScan(report);
     } catch {
       // a failed bootstrap scan is simply skipped
     }
@@ -83,7 +99,7 @@ export async function ensureBootstrapped() {
 
 export function recordScan(report) {
   store.scans.unshift(report);
-  if (store.scans.length > 200) store.scans.length = 200;
+  if (store.scans.length > 80) store.scans.length = 80;
   store.stats.scans += 1;
   persistStore();
   return report;
@@ -290,7 +306,7 @@ export const MCP_TOOLS = [
       'Publish a key card for the signed-in address. Keys are generated client-side (browser or CLI); send only the public key card and an ML-DSA-65 signature over the binding message returned by agent_status.',
     inputSchema: obj({ keyCard: { type: 'object' }, mldsaSignatureBase64: { type: 'string' }, sessionToken: { type: 'string' } }, ['keyCard', 'mldsaSignatureBase64'])
   }
-];
+].filter((t) => TLS_PROBE_SUPPORTED || t.name !== 'check_pq_tls');
 
 export async function executeMcpToolCall(name, args = {}, authHeader = '') {
   await ensureBootstrapped();
