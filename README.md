@@ -3,11 +3,17 @@
 Post-quantum tools for Solana.
 
 - **Scanner.** Paste a wallet, token mint or program. NTRU reads it from chain and lists every key that can move, mint, freeze or upgrade it, and whether that key is a plain Ed25519 key (breakable by a large quantum computer), a PDA, or nothing. Also checks EVM nonces and Bitcoin address types. The CLI (and a self-hosted Node server) can also check whether a domain accepts the `X25519MLKEM768` TLS key exchange; the hosted Cloudflare build cannot choose TLS groups, so it skips that check.
-- **PQ Vault.** A SOL account controlled by a Falcon-512 key, built on the [Blueshift Vector](https://github.com/blueshift-gg/vector) program. The key is generated in your browser or CLI; a relayer pays fees but cannot alter what you signed.
+- **PQ Vault (roadmap).** A SOL account controlled by a Falcon-512 key, built on the [Blueshift Vector](https://github.com/blueshift-gg/vector) program. The key is generated in your browser or CLI; a relayer pays fees but cannot alter what you signed. The program is built and tested in CI but not deployed yet, so keys and deposit addresses work today and transactions turn on after the devnet deploy.
 - **Seal & Notarize.** Encrypt files to a Solana address with X-Wing (ML-KEM-768 + X25519), sign with Falcon-512 + ML-DSA-65 + SLH-DSA, and timestamp a SHA-256 on Solana mainnet with a Memo transaction from your own wallet.
 - **MCP server and CLI.** The same features for agents (`/api/mcp`, JSON-RPC) and a single-file `ntru.mjs`.
 
-Experimental, unaudited software. The Vector program has not been audited; NTRU runs it on devnet first.
+Experimental, unaudited software. The Vector program has not been audited.
+
+## Roadmap
+
+- **Live:** scanner with signed receipts, X-Wing seal, Solana notarize, MCP server, CLI.
+- **Next:** PQ Vault on devnet under NTRU's program ID `FTgBqQasgdET7v4YLpn7N54LBswuVYGiezAYaUPwxN7L`.
+- **Later:** PQ Vault on mainnet, only after an outside review and with the upgrade authority locked.
 
 ## Run
 
@@ -36,7 +42,7 @@ Environment:
 
 ```sh
 node ntru.mjs scan EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
-node ntru.mjs keygen && node ntru.mjs vault
+node ntru.mjs keygen && node ntru.mjs vault   # key + deposit address; transactions after the devnet deploy
 node ntru.mjs seal report.pdf --to <solana-address>
 ```
 

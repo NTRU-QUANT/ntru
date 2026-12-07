@@ -112,15 +112,25 @@ export const SCANNER = `
 
     <div class="two-col" style="margin-top:20px;">
       <a class="panel" href="/vault">
-        <span class="kicker-tag">PQ VAULT</span>
+        <span class="kicker-tag">PQ VAULT · ROADMAP</span>
         <h3 class="panel-title">A SOL account only a Falcon-512 key can spend</h3>
-        <p class="dim-note">Your key is generated in this browser. The account is a Vector program PDA: no Ed25519 key exists for it.</p>
+        <p class="dim-note">Next on the roadmap. The program is built and tested in CI; the devnet deploy is next. You can already generate your key and see your deposit address.</p>
       </a>
       <a class="panel" href="/seal">
         <span class="kicker-tag">SEAL &amp; NOTARIZE</span>
         <h3 class="panel-title">Send a file to a Solana address, encrypted with ML-KEM</h3>
         <p class="dim-note">X-Wing (ML-KEM-768 + X25519) encryption in the browser, and SHA-256 timestamps written to Solana by your own wallet.</p>
       </a>
+    </div>
+
+    <div class="panel" style="margin-top:20px;">
+      <span class="kicker-tag">ROADMAP</span>
+      <h3 class="panel-title">What works now and what comes next</h3>
+      <div class="kv-grid">
+        <div><strong>Live</strong> · Quantum exposure scanner, signed scan receipts, X-Wing seal, Solana notarize, MCP server, CLI</div>
+        <div><strong>Next</strong> · PQ Vault on devnet: Blueshift Vector under NTRU's program ID <code>FTgBqQ…xN7L</code>, already built and tested in CI</div>
+        <div><strong>Later</strong> · PQ Vault on mainnet, only after an outside review and with the upgrade authority locked</div>
+      </div>
     </div>
   </div>
 </section>`;
@@ -131,7 +141,8 @@ export const VAULT = `
     <div class="section-head">
       <div class="kicker">POST-QUANTUM VAULT · VECTOR PROGRAM</div>
       <h2 class="section-title">Hold SOL behind a Falcon-512 signature</h2>
-      <p class="section-sub">The <a href="${VECTOR_REPO_URL}" style="text-decoration:underline;">Blueshift Vector</a> program lets a Solana account be controlled by a post-quantum key. NTRU builds it from the pinned upstream source under its own program ID (status in the bar above) and gives you a browser key, a deposit address, and a relayer that pays fees. The relayer cannot change what you signed: the signature covers every instruction.</p>
+      <p class="section-sub">The <a href="${VECTOR_REPO_URL}" style="text-decoration:underline;">Blueshift Vector</a> program lets a Solana account be controlled by a post-quantum key. NTRU builds it from the pinned upstream source under its own program ID and gives you a browser key, a deposit address, and a relayer that pays fees. The relayer cannot change what you signed: the signature covers every instruction.</p>
+      <p class="section-sub"><strong>Roadmap:</strong> the program is built and tested in CI, and the devnet deploy is the next step. Until then you can create and export your key and see your deposit address; creating the account and sending transactions turn on once the program is live.</p>
     </div>
 
     <div id="vector-status-box" class="loading-box">Checking the Vector program…</div>
@@ -287,7 +298,7 @@ export const SECURITY = `
     </div>
     <div class="honest-grid">
       <div class="panel"><h3 class="panel-title">The scanner</h3><p class="dim-note">Reads accounts from Solana RPC at scan time. For a token mint it reads the mint and freeze authority (and Token-2022 extension authorities); for an upgradeable program it reads the upgrade authority from its ProgramData account. Each authority is checked against the Ed25519 curve: on-curve means a single key whose private key a quantum computer could derive; off-curve means a program-derived address, usually a multisig whose own signers are Ed25519 keys. If RPC fails the report says UNVERIFIED. Scores are a fixed rubric (key-controlled 85, program-controlled 50, not set 5), not a probability.</p></div>
-      <div class="panel"><h3 class="panel-title">The vault</h3><p class="dim-note">Built on <a href="${VECTOR_REPO_URL}" style="text-decoration:underline;">Blueshift Vector</a> (MIT) at commit <code>${VECTOR_COMMIT.slice(0, 7)}</code>, compiled unmodified except for the program ID. Upstream has not deployed it and it has not been audited. NTRU runs it on <span id="sec-cluster">devnet</span> until that changes. The transaction digest, PDAs and instruction bytes come from Blueshift's TypeScript SDK, which NTRU's test suite checks against the program's own Rust fixture.</p></div>
+      <div class="panel"><h3 class="panel-title">The vault</h3><p class="dim-note">Built on <a href="${VECTOR_REPO_URL}" style="text-decoration:underline;">Blueshift Vector</a> (MIT) at commit <code>${VECTOR_COMMIT.slice(0, 7)}</code>, compiled unmodified except for the program ID. Upstream has not deployed it and it has not been audited. NTRU's build is not deployed yet; it goes to <span id="sec-cluster">devnet</span> first, and to mainnet only after an outside review. The transaction digest, PDAs and instruction bytes come from Blueshift's TypeScript SDK, which NTRU's test suite checks against the program's own Rust fixture.</p></div>
       <div class="panel"><h3 class="panel-title">Your keys</h3><p class="dim-note">Generated and used in your browser or the CLI. The server only ever receives public keys and signatures. Browser storage is not a hardware wallet: export a backup, and do not keep more in the vault than you can afford to lose.</p></div>
       <div class="panel"><h3 class="panel-title">The algorithms</h3><p class="dim-note">Falcon-512 is the basis of FN-DSA (FIPS 206, still a draft). ML-DSA (FIPS 204), ML-KEM (FIPS 203) and SLH-DSA (FIPS 205) are final NIST standards. Implementations: <code>@noble/post-quantum</code> and Blueshift's Winternitz/XMSS packages, all open source.</p></div>
       <div class="panel"><h3 class="panel-title">NtruBook</h3><p class="dim-note">Records are SPL Memo transactions on Solana mainnet, signed and paid by the user's own wallet. NTRU only indexes them by transaction signature, so every row links to an explorer.</p></div>

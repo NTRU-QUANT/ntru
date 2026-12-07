@@ -26,7 +26,7 @@ new_sqlite_classes = ["NtruApi"]
 [vars]
 NTRU_PUBLIC_ORIGIN = "https://ntruquant.com"
 NTRU_VECTOR_CLUSTER = "devnet"
-# NTRU_VECTOR_PROGRAM_ID = ""   set after the GitHub Actions deploy
+NTRU_VECTOR_PROGRAM_ID = "FTgBqQasgdET7v4YLpn7N54LBswuVYGiezAYaUPwxN7L"
 # Secrets (not here):
 #   wrangler secret put SOL_RPC_URL           Helius mainnet URL for the scanner
 #   wrangler secret put NTRU_VECTOR_RPC       Helius devnet URL (public devnet RPCs answer 403 to Cloudflare IPs)
