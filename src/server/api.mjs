@@ -96,7 +96,7 @@ const routes = {
     serverReceiptKeys: getServerReceiptKeys(),
     vector: await vectorStatus(),
     schemes: PQ_SCHEME_CATALOG,
-    scans: store.scans.slice(0, 20),
+    scans: store.scans.filter((s, i, all) => all.findIndex((x) => x.target === s.target) === i).slice(0, 20),
     leaderboard: leaderboard('exposed'),
     ntruBook: store.ntruBook.slice(0, 30),
     vectorActivity: store.vectorActivity.slice(0, 20),

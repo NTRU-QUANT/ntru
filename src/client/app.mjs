@@ -310,6 +310,11 @@ async function refreshVaultAccount(k) {
       <div><span class="kv-label">Current nonce</span><code class="mono-val">${vaultAccount.exists ? esc(vaultAccount.state.nonceHex) : '—'}</code></div>
       <div><span class="kv-label">Explorer</span><a class="mono-val" href="${esc(vaultAccount.explorer)}" target="_blank" rel="noopener" style="text-decoration:underline;">${esc(short(vaultAccount.vectorPda, 8, 6))}</a></div>`;
     $('btn-vault-init').hidden = vaultAccount.exists;
+    const live = !!state?.vector?.deployed;
+    for (const id of ['btn-vault-init', 'btn-vault-withdraw', 'btn-vault-ping']) {
+      $(id).disabled = !live;
+      $(id).title = live ? '' : 'Unlocks after the devnet deploy';
+    }
   } catch (err) {
     box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
   }

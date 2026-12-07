@@ -202,7 +202,7 @@ export const MCP_TOOLS = [
     name: 'scan_quantum_exposure',
     tier: 'public',
     description:
-      'Scan a Solana address (wallet, SPL/Token-2022 mint, upgradeable program), an Ethereum address, a Bitcoin address, or a domain. Solana scans read the account and every authority that can change it from live RPC and classify each as a single Ed25519 key, a program-derived address, or not set. Returns a Falcon-512 + ML-DSA-65 signed receipt.',
+      `Scan a Solana address (wallet, SPL/Token-2022 mint, upgradeable program), an Ethereum address, ${TLS_PROBE_SUPPORTED ? 'a Bitcoin address, or a domain' : 'or a Bitcoin address'}. Solana scans read the account and every authority that can change it from live RPC and classify each as a single Ed25519 key, a program-derived address, or not set. Returns a Falcon-512 + ML-DSA-65 signed receipt.`,
     inputSchema: obj({ target: { type: 'string' } }, ['target'])
   },
   {
