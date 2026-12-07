@@ -2,6 +2,8 @@
 
 Post-quantum tools for Solana.
 
+**$NTRU CA:** `3Fs47ryFtjdUmT7LMrohavUeDG9trzz8ec81BkDjpump` · [pump.fun](https://pump.fun/coin/3Fs47ryFtjdUmT7LMrohavUeDG9trzz8ec81BkDjpump) · [ntruquant.com](https://ntruquant.com) · [@ntruquant](https://x.com/ntruquant)
+
 - **Scanner.** Paste a wallet, token mint or program. NTRU reads it from chain and lists every key that can move, mint, freeze or upgrade it, and whether that key is a plain Ed25519 key (breakable by a large quantum computer), a PDA, or nothing. Also checks EVM nonces and Bitcoin address types. The CLI (and a self-hosted Node server) can also check whether a domain accepts the `X25519MLKEM768` TLS key exchange; the hosted Cloudflare build cannot choose TLS groups, so it skips that check.
 - **PQ Vault (roadmap).** A SOL account controlled by a Falcon-512 key, built on the [Blueshift Vector](https://github.com/blueshift-gg/vector) program. The key is generated in your browser or CLI; a relayer pays fees but cannot alter what you signed. The program is built and tested in CI but not deployed yet, so keys and deposit addresses work today and transactions turn on after the devnet deploy.
 - **Seal & Notarize.** Encrypt files to a Solana address with X-Wing (ML-KEM-768 + X25519), sign with Falcon-512 + ML-DSA-65 + SLH-DSA, and timestamp a SHA-256 on Solana mainnet with a Memo transaction from your own wallet.

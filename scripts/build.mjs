@@ -93,7 +93,7 @@ export async function buildAll() {
   fs.writeFileSync(path.join(PUBLIC, '_headers'), '/ntru.mjs\n  Content-Disposition: attachment; filename="ntru.mjs"\n');
 
   const githubUrl = process.env.NTRU_GITHUB_URL || '';
-  const tokenCa = (process.env.NTRU_TOKEN_CA || '').trim();
+  const tokenCa = (process.env.NTRU_TOKEN_CA ?? '3Fs47ryFtjdUmT7LMrohavUeDG9trzz8ec81BkDjpump').trim();
   if (tokenCa && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(tokenCa)) throw new Error(`NTRU_TOKEN_CA is not a Solana address: ${tokenCa}`);
   const pages = [
     { file: 'index.html', active: 'scan', title: 'NTRU · Which Solana keys could a quantum computer break?', body: SCANNER },
