@@ -46,7 +46,14 @@ jobs:
         env:
           VECTOR_PROGRAM_KEYPAIR: ${{ secrets.VECTOR_PROGRAM_KEYPAIR }}
         run: |
-          test -n "$VECTOR_PROGRAM_KEYPAIR" || { echo "VECTOR_PROGRAM_KEYPAIR secret is missing"; exit 1; }
+          if [ -z "$VECTOR_PROGRAM_KEYPAIR" ]; then
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.deploy }}" != "none" ]; then
+              echo "VECTOR_PROGRAM_KEYPAIR secret is missing"; exit 1
+            fi
+            echo "No program keypair yet: building with the upstream program ID."
+            echo "PROGRAM_ID=vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV" >> "$GITHUB_ENV"
+            exit 0
+          fi
           umask 077
           echo "$VECTOR_PROGRAM_KEYPAIR" > "$RUNNER_TEMP/program.json"
           PROGRAM_ID=$(solana-keygen pubkey "$RUNNER_TEMP/program.json")
